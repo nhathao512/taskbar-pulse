@@ -1,0 +1,58 @@
+<Window x:Class="TaskbarMonitor.App.Taskbar.WidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Taskbar Monitor Widget" ThemeMode="None" Width="100" Height="48"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <!-- Nền gần như trong suốt (alpha = 1): mắt không thấy nhưng vẫn nhận được chuột. -->
+    <Border x:Name="Surface" CornerRadius="4" Margin="0,4" Padding="4,0" Background="#01808080">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- MinWidth cố định để widget không nhảy ngang mỗi khi số đổi từ 9% sang 10%. -->
+            <StackPanel MinWidth="38" Margin="2,0">
+                <TextBlock Style="{StaticResource Label}" Text="CPU" />
+                <TextBlock Style="{StaticResource Value}" Text="{Binding CpuText}" />
+            </StackPanel>
+            <StackPanel MinWidth="38" Margin="2,0">
+                <TextBlock Style="{StaticResource Label}" Text="RAM" />
+                <TextBlock Style="{StaticResource Value}" Text="{Binding MemoryPercent, StringFormat={}{0:F0}%}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding TaskbarDevices}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel x:Name="Item" MinWidth="38" Margin="2,0" ToolTip="{Binding Name}">
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="Percent" Style="{StaticResource Value}" Text="{Binding PercentText}" />
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsCurrent}" Value="False">
+                                <Setter TargetName="Item" Property="Opacity" Value="0.45" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                <Setter TargetName="Percent" Property="Foreground" Value="#FFE81123" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</Window>
