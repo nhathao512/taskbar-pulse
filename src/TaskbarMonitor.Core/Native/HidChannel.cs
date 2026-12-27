@@ -6,6 +6,16 @@ namespace TaskbarMonitor.Core.Native;
 
 internal sealed record HidCapabilities(ushort UsagePage, ushort Usage, ushort InputLength, ushort OutputLength, ushort FeatureLength = 0);
 
+/// <summary>Một kênh HID kèm đường dẫn để mở nó.</summary>
+internal sealed record HidChannelInfo(string Path, HidCapabilities Capabilities)
+{
+    /// <summary>Usage page từ 0xFF00 là kênh riêng của hãng, không phải kênh chuột hay phím.</summary>
+    public bool IsVendorChannel => Capabilities.UsagePage >= 0xFF00;
+
+    /// <summary>Một thiết bị USB chia thành nhiều interface; đường dẫn ghi số của nó, ví dụ "&amp;mi_03".</summary>
+    public bool IsInterface(int number) => Path.Contains($"&mi_{number:X2}", StringComparison.OrdinalIgnoreCase);
+}
+
 /// <summary>
 /// Mở một kênh HID để đọc/ghi gói tin ("report").
 /// Usage page cho biết kênh dùng làm gì; từ 0xFF00 trở lên là kênh riêng của hãng.

@@ -17,16 +17,21 @@ public static class AtkBatteryProtocol
     private const byte CommandClass = 0x72;
     private const byte MouseBehindReceiver = 0x01;
     private const byte ReadBattery = 0x07;
+    private const byte ReadCharging = 0x0F;
 
-    /// <summary>Lệnh duy nhất app gửi tới chuột: hỏi mức pin.</summary>
-    public static byte[] CreateBatteryRequest()
+    /// <param name="isOnCable">Cắm dây thì hỏi thẳng chuột; qua dongle thì nhờ dongle chuyển lời.</param>
+    public static byte[] CreateBatteryRequest(bool isOnCable = false) => CreateRequest(ReadBattery, isOnCable);
+
+    public static byte[] CreateChargingRequest(bool isOnCable = false) => CreateRequest(ReadCharging, isOnCable);
+
+    private static byte[] CreateRequest(byte command, bool isOnCable)
     {
         var frame = new byte[ReportLength];
         frame[0] = ReportId;
         frame[2] = CommandClass;
         frame[3] = 2; // Độ dài tham số.
-        frame[5] = MouseBehindReceiver;
-        frame[6] = ReadBattery;
+        frame[5] = isOnCable ? (byte)0 : MouseBehindReceiver;
+        frame[6] = command;
         frame[7] = 1; // Độ dài dữ liệu chờ nhận.
 
         // Checksum: byte cuối của tổng từ byte 2 trở đi.
@@ -37,14 +42,23 @@ public static class AtkBatteryProtocol
     /// <summary>Trả về % pin, hoặc null nếu gói này không phải trả lời hợp lệ cho lệnh hỏi pin.</summary>
     public static int? ParseBatteryReply(ReadOnlySpan<byte> report)
     {
-        // 08 72 <trạng thái: 0 = tốt> <số thứ tự> <đích> <lệnh> <độ dài> <% pin> ...
+        // Chuột đang chạy thì không thể 0%; coi 0 là "chưa có số liệu".
+        return ParseReply(report, ReadBattery) is { } percent and >= 1 and <= 100 ? percent : null;
+    }
+
+    /// <summary>Trả về null nếu gói này không phải trả lời hợp lệ cho lệnh hỏi trạng thái sạc.</summary>
+    public static bool? ParseChargingReply(ReadOnlySpan<byte> report) =>
+        ParseReply(report, ReadCharging) is { } state ? state == 1 : null;
+
+    private static byte? ParseReply(ReadOnlySpan<byte> report, byte command)
+    {
+        // 08 72 <trạng thái: 0 = tốt> <số thứ tự> <đích> <lệnh> <độ dài> <giá trị> ...
         if (report.Length < 8 || report[0] != ReportId || report[1] != CommandClass
-            || report[2] != 0 || report[5] != ReadBattery || report[6] < 1)
+            || report[2] != 0 || report[5] != command || report[6] < 1)
         {
             return null;
         }
 
-        // Chuột đang chạy thì không thể 0%; coi 0 là "chưa có số liệu".
-        return report[7] is >= 1 and <= 100 ? report[7] : null;
+        return report[7];
     }
 }

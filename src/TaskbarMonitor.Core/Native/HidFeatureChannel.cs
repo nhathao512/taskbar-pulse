@@ -27,9 +27,11 @@ internal sealed partial class HidFeatureChannel : IDisposable
 
     public bool Send(byte[] report) => HidD_SetFeature(_handle, report, report.Length);
 
-    public byte[]? Receive(int length)
+    /// <param name="reportId">Số hiệu gói muốn lấy, nằm ở byte đầu. 0 nếu kênh chỉ có một loại gói.</param>
+    public byte[]? Receive(int length, byte reportId = 0)
     {
-        var report = new byte[length]; // Byte đầu là report ID, ở đây luôn bằng 0.
+        var report = new byte[length];
+        report[0] = reportId;
         return HidD_GetFeature(_handle, report, length) ? report : null;
     }
 
@@ -42,4 +44,31 @@ internal sealed partial class HidFeatureChannel : IDisposable
     [LibraryImport("hid.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.U1)]
     private static partial bool HidD_GetFeature(SafeFileHandle handle, [In, Out] byte[] report, int length);
+}
+
+/// <summary>Gửi lệnh bằng feature report rồi hỏi lại nhiều lần tới khi có trả lời.</summary>
+internal sealed class HidFeatureExchange(
+    HidFeatureChannel channel, int length, int attempts, int polls, TimeSpan pollInterval) : IHidExchange
+{
+    public async Task<byte[]?> SendAsync(byte[] request, Func<byte[], bool> isReply, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < attempts; attempt++)
+        {
+            if (!channel.Send(HidFrame.Pad(request, length)))
+            {
+                return null;
+            }
+
+            for (var poll = 0; poll < polls; poll++)
+            {
+                await Task.Delay(pollInterval, cancellationToken);
+                if (channel.Receive(length, request[0]) is { } reply && isReply(reply))
+                {
+                    return reply;
+                }
+            }
+        }
+
+        return null;
+    }
 }

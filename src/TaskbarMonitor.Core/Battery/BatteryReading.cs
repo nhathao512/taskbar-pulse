@@ -27,6 +27,8 @@ public sealed record BatteryReading
     /// <summary>null = không xác định được, ví dụ dongle cắm nhưng không rõ chuột có bật không.</summary>
     public bool? IsConnected { get; init; }
     public string? Note { get; init; }
+    /// <summary>true chỉ khi thiết bị tự báo đang sạc. false gồm cả trường hợp không biết.</summary>
+    public bool IsCharging { get; init; }
     /// <summary>Lần cuối thiết bị báo mức pin này; null nếu không biết.</summary>
     public DateTimeOffset? ReadAt { get; init; }
 

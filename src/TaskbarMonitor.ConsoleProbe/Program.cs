@@ -33,6 +33,7 @@ var batteryService = new BatteryService(
     new CompxBatteryProvider(),
     new LogitechBatteryProvider(),
     new RazerBatteryProvider(),
+    new MouseBatteryProvider(),
     new AulaBatteryProvider(),
 ]);
 
@@ -92,7 +93,7 @@ static string Describe(BatteryReading r)
 {
     var battery = r.Status switch
     {
-        BatteryStatus.Current => $"{r.Percent}%",
+        BatteryStatus.Current => $"{r.Percent}%{(r.IsCharging ? " (đang sạc)" : "")}",
         BatteryStatus.LastKnown => $"{r.Percent}% (SỐ CŨ)",
         _ => "không đọc được pin",
     };

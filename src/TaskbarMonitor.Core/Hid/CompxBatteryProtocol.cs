@@ -26,8 +26,8 @@ public static class CompxBatteryProtocol
         return frame;
     }
 
-    /// <summary>Trả về % pin, hoặc null nếu gói này không phải trả lời hợp lệ cho lệnh hỏi pin.</summary>
-    public static int? ParseBatteryReply(ReadOnlySpan<byte> report)
+    /// <summary>Trả về % pin và trạng thái sạc, hoặc null nếu gói này không phải trả lời hợp lệ cho lệnh hỏi pin.</summary>
+    public static (int Percent, bool IsCharging)? ParseBatteryReply(ReadOnlySpan<byte> report)
     {
         // 08 04 <trạng thái: 0 = tốt> 00 00 <độ dài> <% pin> <đang sạc> <điện áp> ... <checksum>
         if (report.Length != ReportLength || report[0] != ReportId || report[1] != ReadBattery
@@ -36,7 +36,7 @@ public static class CompxBatteryProtocol
             return null;
         }
 
-        return report[6] is >= 1 and <= 100 ? report[6] : null;
+        return report[6] is >= 1 and <= 100 ? (report[6], report[7] == 1) : null;
     }
 
     private static byte Sum(ReadOnlySpan<byte> bytes)

@@ -14,9 +14,9 @@ public class MouseProtocolTests
         Assert.Equal(expected, CompxBatteryProtocol.CreateBatteryRequest());
     }
 
-    private static byte[] CompxReply(byte command, byte percent, byte status = 0)
+    private static byte[] CompxReply(byte command, byte percent, byte status = 0, byte charging = 0)
     {
-        byte[] frame = [0x08, command, status, 0, 0, 2, percent, 0, 0x0F, 0xC6, 0, 0, 0, 0, 0, 0, 0];
+        byte[] frame = [0x08, command, status, 0, 0, 2, percent, charging, 0x0F, 0xC6, 0, 0, 0, 0, 0, 0, 0];
         frame[16] = (byte)(0x55 - frame.Sum(b => b));
         return frame;
     }
@@ -24,7 +24,8 @@ public class MouseProtocolTests
     [Fact]
     public void Compx_ParsesOnlyValidReplies()
     {
-        Assert.Equal(85, CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x04, 85)));
+        Assert.Equal((85, false), CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x04, 85)));
+        Assert.Equal((85, true), CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x04, 85, charging: 1)));
         Assert.Null(CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x03, 85)));
         Assert.Null(CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x04, 85, status: 1)));
         Assert.Null(CompxBatteryProtocol.ParseBatteryReply(CompxReply(0x04, 0)));

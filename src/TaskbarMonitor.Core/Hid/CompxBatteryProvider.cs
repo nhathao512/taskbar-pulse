@@ -4,7 +4,7 @@ using TaskbarMonitor.Core.Native;
 namespace TaskbarMonitor.Core.Hid;
 
 /// <summary>
-/// Đọc pin chuột ATK, VXE, VGN, LAMZU qua dongle 2.4GHz. Các hãng này dùng chung chip CompX.
+/// Đọc pin chuột ATK, VXE, VGN, LAMZU, Pulsar và vài hãng khác qua dongle 2.4GHz. Các hãng này dùng chung chip CompX.
 /// Có hai đời giao thức; kênh HID của dongle cho biết phải dùng đời nào.
 /// </summary>
 public sealed class CompxBatteryProvider : IBatteryProvider
@@ -13,7 +13,7 @@ public sealed class CompxBatteryProvider : IBatteryProvider
     private const string Vxe = "Chuột VXE / VGN";
     private const string Lamzu = "Chuột LAMZU";
 
-    // Chỉ gồm dongle có trong danh sách của atk-control, atkctl hoặc lamzu-battery.
+    // Chỉ gồm dongle có trong danh sách của atk-control, atkctl, lamzu-battery hoặc battery-hub.
     // Dongle không cho biết tên chuột, nên phần lớn chỉ hiện được tên hãng.
     private static readonly Dictionary<UsbId, string> Dongles = new[]
         {
@@ -25,8 +25,20 @@ public sealed class CompxBatteryProvider : IBatteryProvider
             Ids(0x373B, "ATK VXE R1 SE+", 0x133F),
             Ids(0x3554, Vxe, 0xF505, 0xF58A, 0xF58D, 0xF58E),
             Ids(0x3554, Lamzu, 0xF50D, 0xF510),
+            Ids(0x391D, "Chuột VGN", 0x1A05, 0x1A1A, 0x1A2F, 0x1A30, 0x1A31, 0x1A32, 0x1A33),
+            Ids(0x3710, "Chuột Pulsar", 0x5406),
+            Ids(0x33E4, "Chuột G-Wolves", 0x3854),
+            Ids(0x046A, "Chuột CHERRY XTRFY", 0x0330),
+            Ids(0x35BB, "Edifier HECATE G3M Pro", 0xD3FB),
+            Ids(0x379A, "HATOR Quasar 3 Pro", 0x3328),
         }
         .SelectMany(ids => ids).ToDictionary(d => d.Id, d => d.Name);
+
+    // Khi cắm dây vào máy tính, chuột tách khỏi dongle và hiện thành một thiết bị khác.
+    private static readonly Dictionary<UsbId, UsbId> DongleOfCable = new()
+    {
+        [new UsbId(0x373B, 0x12DC)] = new UsbId(0x373B, 0x133F), // ATK VXE R1 SE+
+    };
 
     private static readonly HidCapabilities NewChannel = new(
         AtkBatteryProtocol.UsagePage, AtkBatteryProtocol.Usage,
@@ -39,45 +51,65 @@ public sealed class CompxBatteryProvider : IBatteryProvider
 
     public async Task<IReadOnlyList<BatteryReading>> ReadAsync(CancellationToken cancellationToken)
     {
-        var connected = HidDeviceEnumerator.GetInterfaces().Where(i => Dongles.ContainsKey(i.Id)).GroupBy(i => i.Id);
-        return await Task.WhenAll(connected.Select(
-            dongle => ReadDongleAsync(dongle.Key, dongle.Select(i => i.Path).ToList(), cancellationToken)));
+        var interfaces = HidDeviceEnumerator.GetInterfaces();
+        var cables = interfaces.Where(i => DongleOfCable.ContainsKey(i.Id)).ToLookup(i => DongleOfCable[i.Id], i => i.Path);
+        var dongles = interfaces.Where(i => Dongles.ContainsKey(i.Id)).ToLookup(i => i.Id, i => i.Path);
+
+        // Cắm dây thì dongle không còn liên lạc được với chuột, nên ưu tiên hỏi qua dây.
+        return await Task.WhenAll(cables.Select(c => c.Key).Union(dongles.Select(d => d.Key)).Select(id =>
+            cables.Contains(id)
+                ? ReadAsync(id, cables[id].ToList(), isOnCable: true, cancellationToken)
+                : ReadAsync(id, dongles[id].ToList(), isOnCable: false, cancellationToken)));
     }
 
-    private async Task<BatteryReading> ReadDongleAsync(
-        UsbId id, IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    private async Task<BatteryReading> ReadAsync(
+        UsbId id, IReadOnlyList<string> paths, bool isOnCable, CancellationToken cancellationToken)
     {
         var key = $"hid:{id}";
         var name = Dongles[id];
         try
         {
-            int? percent;
+            (int Percent, bool IsCharging)? battery;
             if (HidChannel.Find(paths, NewChannel) is { } newChannel)
             {
-                percent = await HidChannel.QueryAsync(newChannel, AtkBatteryProtocol.CreateBatteryRequest(),
-                    report => AtkBatteryProtocol.ParseBatteryReply(report), cancellationToken);
+                battery = await ReadNewAsync(newChannel, isOnCable, cancellationToken);
             }
-            else if (HidChannel.Find(paths, OldChannel) is { } oldChannel)
+            else if (!isOnCable && HidChannel.Find(paths, OldChannel) is { } oldChannel)
             {
-                percent = await HidChannel.QueryAsync(oldChannel, CompxBatteryProtocol.CreateBatteryRequest(),
+                battery = await HidChannel.QueryAsync(oldChannel, CompxBatteryProtocol.CreateBatteryRequest(),
                     report => CompxBatteryProtocol.ParseBatteryReply(report), cancellationToken);
             }
             else
             {
-                return Unavailable("Dongle không có kênh đọc pin đã xác nhận, không gửi lệnh");
+                return Unavailable("Thiết bị không có kênh đọc pin đã xác nhận, không gửi lệnh");
             }
 
-            return percent is { } value
-                ? BatteryReading.FromPercent(key, name, Name, value, isCurrent: true, isConnected: true)
+            return battery is { } b
+                ? BatteryReading.FromPercent(key, name, Name, b.Percent, isCurrent: true, isConnected: true,
+                    isOnCable ? "cắm dây vào máy tính" : null) with { IsCharging = b.IsCharging }
                 : Unavailable("Chuột không trả lời (có thể đang ngủ hoặc tắt)");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Unavailable($"Không mở được dongle: {ex.Message}");
+            return Unavailable($"Không mở được thiết bị: {ex.Message}");
         }
 
         BatteryReading Unavailable(string reason) =>
             BatteryReading.Unavailable(key, name, Name, isConnected: null, reason);
+    }
+
+    private static async Task<(int, bool)?> ReadNewAsync(string path, bool isOnCable, CancellationToken cancellationToken)
+    {
+        var percent = await HidChannel.QueryAsync(path, AtkBatteryProtocol.CreateBatteryRequest(isOnCable),
+            report => AtkBatteryProtocol.ParseBatteryReply(report), cancellationToken);
+        if (percent is not { } value)
+        {
+            return null;
+        }
+
+        var isCharging = await HidChannel.QueryAsync(path, AtkBatteryProtocol.CreateChargingRequest(isOnCable),
+            report => AtkBatteryProtocol.ParseChargingReply(report), cancellationToken);
+        return (value, isCharging == true);
     }
 
     private static IEnumerable<(UsbId Id, string Name)> Ids(ushort vendor, string name, params ushort[] products) =>

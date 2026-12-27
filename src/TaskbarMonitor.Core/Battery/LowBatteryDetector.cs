@@ -8,13 +8,13 @@ public sealed class LowBatteryDetector
 
     private readonly HashSet<string> _alerted = [];
 
-    /// <summary>Trả về các thiết bị vừa tụt xuống dưới ngưỡng. Chỉ xét số hiện tại, bỏ qua số cũ.</summary>
+    /// <summary>Trả về các thiết bị vừa tụt xuống dưới ngưỡng. Bỏ qua số cũ và thiết bị đang sạc.</summary>
     public IReadOnlyList<BatteryReading> Check(IEnumerable<BatteryReading> readings, int threshold)
     {
         var alerts = new List<BatteryReading>();
         foreach (var reading in readings.Where(r => r.Status == BatteryStatus.Current))
         {
-            if (reading.Percent < threshold)
+            if (reading.Percent < threshold && !reading.IsCharging)
             {
                 if (_alerted.Add(reading.DeviceKey))
                 {

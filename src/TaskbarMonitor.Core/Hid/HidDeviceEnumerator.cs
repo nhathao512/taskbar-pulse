@@ -22,6 +22,9 @@ public static class HidDeviceEnumerator
             .OrderBy(d => d.Id.ToString())
             .ToList();
 
+    /// <summary>Mã các thiết bị HID đang cắm. Rẻ hơn <see cref="GetPresentDevices"/> vì không đọc tên.</summary>
+    public static IReadOnlySet<UsbId> GetPresentIds() => GetInterfaces().Select(i => i.Id).ToHashSet();
+
     /// <summary>Đường dẫn các kênh HID của một thiết bị. Một thiết bị thường có nhiều kênh.</summary>
     internal static IReadOnlyList<string> GetInterfacePaths(UsbId id) =>
         GetInterfaces().Where(i => i.Id == id).Select(i => i.Path).ToList();

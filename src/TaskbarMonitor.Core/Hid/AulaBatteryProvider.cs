@@ -44,7 +44,7 @@ public sealed class AulaBatteryProvider : IBatteryProvider
 
             return [battery is { } b
                 ? BatteryReading.FromPercent(DeviceKey, DeviceName, Name, b.Percent, isCurrent: true, isConnected: true,
-                    b.IsPowered ? "đang cắm nguồn, số có thể cao hơn thực tế" : null)
+                    b.IsPowered ? "số có thể cao hơn thực tế" : null) with { IsCharging = b.IsPowered }
                 : Unavailable(null, "Bàn phím không trả lời (có thể đang ngủ hoặc tắt), gõ một phím rồi thử lại")];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

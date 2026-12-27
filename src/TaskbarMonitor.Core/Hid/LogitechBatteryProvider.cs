@@ -76,14 +76,9 @@ public sealed class LogitechBatteryProvider : IBatteryProvider
                 return BatteryReading.Unavailable(KeyOf(slot), name, Name, isConnected: true, "Thiết bị không báo % pin");
             }
 
-            var notes = new[]
-            {
-                device.IsEstimated ? "ước tính từ điện áp pin" : null,
-                device.IsCharging ? "đang sạc" : null,
-            }.Where(n => n is not null).ToList();
             return BatteryReading.FromPercent(
                 KeyOf(slot), name, Name, percent, isCurrent: true, isConnected: true,
-                notes.Count > 0 ? string.Join(", ", notes) : null);
+                device.IsEstimated ? "ước tính từ điện áp pin" : null) with { IsCharging = device.IsCharging };
         }
 
         BatteryReading Unavailable(byte slot, string reason) =>

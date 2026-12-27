@@ -77,6 +77,35 @@ public class HistoryAndAlertTests
     }
 
     [Fact]
+    public void Alert_FollowsThresholdChanges()
+    {
+        var detector = new LowBatteryDetector();
+        int Alerts(int threshold) => detector.Check([Current(60)], threshold).Count;
+
+        Assert.Equal(0, Alerts(20));
+        Assert.Equal(1, Alerts(65)); // Nâng ngưỡng lên trên mức pin hiện tại.
+        Assert.Equal(0, Alerts(70));
+        Assert.Equal(0, Alerts(20));
+        Assert.Equal(1, Alerts(65));
+    }
+
+    [Fact]
+    public void Alert_WaitsWhileCharging()
+    {
+        var detector = new LowBatteryDetector();
+        Assert.Empty(detector.Check([Current(10) with { IsCharging = true }], 20));
+        Assert.Single(detector.Check([Current(10)], 20));
+    }
+
+    [Fact]
+    public void History_DisconnectedDevice_IsNotShownAsCharging()
+    {
+        var history = new DeviceHistory([]);
+        Assert.True(history.Apply([Current(63) with { IsCharging = true }], isComplete: true, T1)[0].IsCharging);
+        Assert.False(history.Apply([], isComplete: true, T2)[0].IsCharging);
+    }
+
+    [Fact]
     public void Alert_TracksDevicesSeparately_AndIgnoresStale()
     {
         var detector = new LowBatteryDetector();
