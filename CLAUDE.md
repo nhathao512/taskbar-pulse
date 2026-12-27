@@ -55,7 +55,7 @@ Hiện đủ mọi thiết bị dưới đây, người dùng chọn ẩn/hiện
 - Test: `dotnet test -c Release`
 - Chạy app khay: `dotnet run -c Release --project src/TaskbarMonitor.App`
 - Đóng gói: `powershell -ExecutionPolicy Bypass -File scripts/publish.ps1`, kết quả ở `dist`. Phiên bản lấy từ `<Version>` trong csproj của App.
-- CI: `.github/workflows/build.yml` build và test mỗi lần push. Phát hành: tăng `<Version>`, commit, push, chờ CI xanh rồi push tag `v<Version>`; GitHub tự đóng gói và tạo bản Pre-release.
+- CI: `.github/workflows/build.yml` build và test mỗi lần push. Phát hành: tăng `<Version>`, commit, push, chờ CI xanh rồi push tag `v<Version>`; GitHub tự đóng gói và tạo bản phát hành chính thức (Latest).
 - Build báo file bị khóa: app hoặc console đang chạy, thoát trước rồi build lại.
 - Chạy bản thử song song với bản đang dùng: đặt biến môi trường `TASKBARMONITOR_PROFILE=-test` (dữ liệu lưu riêng ở `%AppData%\TaskbarMonitor-test`).
 - App lưu dữ liệu ở `%AppData%\TaskbarMonitor` (`settings.json`, `devices.json`).

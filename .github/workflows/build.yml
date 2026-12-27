@@ -44,7 +44,7 @@ jobs:
           if ($env:TAG -ne "v$version") { throw "Tag $env:TAG không khớp với Version $version" }
       - name: Đóng gói
         run: powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
-      - name: Tạo bản Pre-release
+      - name: Tạo bản phát hành
         run: |
           $zip = "dist/TaskbarMonitor-$($env:TAG.Substring(1))-win-x64.zip"
-          gh release create $env:TAG $zip --verify-tag --prerelease --generate-notes --title $env:TAG
+          gh release create $env:TAG $zip --verify-tag --generate-notes --title $env:TAG
