@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+# Mặc định chỉ được đọc code. Riêng job release mới có quyền ghi.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+
+  # Chỉ chạy khi push tag, ví dụ v1.1.0.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Kiểm tra tag khớp với Version trong csproj
+        run: |
+          $version = ([xml](Get-Content src/TaskbarMonitor.App/TaskbarMonitor.App.csproj)).SelectSingleNode('//Version').InnerText
+          if ($env:TAG -ne "v$version") { throw "Tag $env:TAG không khớp với Version $version" }
+      - name: Đóng gói
+        run: powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
+      - name: Tạo bản Pre-release
+        run: |
+          $zip = "dist/TaskbarMonitor-$($env:TAG.Substring(1))-win-x64.zip"
+          gh release create $env:TAG $zip --verify-tag --prerelease --generate-notes --title $env:TAG
