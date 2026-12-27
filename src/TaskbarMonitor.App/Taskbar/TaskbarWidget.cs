@@ -1,6 +1,5 @@
 using System.Windows.Interop;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using TaskbarMonitor.Core.Taskbar;
 
 namespace TaskbarMonitor.App.Taskbar;
@@ -14,6 +13,7 @@ public sealed class TaskbarWidget : IDisposable
     private const double Gap = 8;
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ButtonsInterval = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan ColorInterval = TimeSpan.FromSeconds(3);
 
     private readonly MonitorViewModel _monitor;
     private readonly WidgetWindow _window;
@@ -29,6 +29,8 @@ public sealed class TaskbarWidget : IDisposable
     private bool _isReadingButtons;
     private DateTime _buttonsReadAt;
     private bool _isDisposed;
+    private bool? _useDarkText;
+    private DateTime _colorReadAt;
 
     public TaskbarWidget(MonitorViewModel monitor, Action togglePanel, Action showMenu)
     {
@@ -36,6 +38,7 @@ public sealed class TaskbarWidget : IDisposable
         _window = new WidgetWindow(togglePanel, showMenu) { DataContext = monitor };
         _handle = new WindowInteropHelper(_window).EnsureHandle(); // Tạo cửa sổ nhưng chưa hiện.
         TaskbarNative.MakeOverlay(_handle);
+        HwndSource.FromHwnd(_handle)!.AddHook(OnMessage);
 
         // Giữ delegate trong field: Windows gọi lại nó, nên không được để bị dọn rác.
         _onWindowEvent = OnWindowEvent;
@@ -57,6 +60,19 @@ public sealed class TaskbarWidget : IDisposable
         TaskbarNative.StopListening(_foregroundHook);
         TaskbarNative.StopListening(_locationHook);
         _window.Close();
+    }
+
+    /// <summary>Windows gửi WM_DEVICECHANGE tới mọi cửa sổ khi có thiết bị vừa cắm hoặc rút.</summary>
+    private nint OnMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        const int deviceChange = 0x0219;
+        const int deviceListChanged = 0x0007;
+        if (message == deviceChange && wParam == deviceListChanged)
+        {
+            _monitor.OnDevicesChanged();
+        }
+
+        return 0;
     }
 
     private void OnWindowEvent(nint hook, uint eventType, nint window, int objectId, int childId, uint thread, uint time)
@@ -104,7 +120,7 @@ public sealed class TaskbarWidget : IDisposable
             _ = ReadButtonsAsync(_taskbar, tray);
         }
 
-        _window.Prepare(bar.Height / scale, IsLightTaskbar());
+        _window.Prepare(bar.Height / scale);
         var width = (int)Math.Ceiling(_window.Width * scale);
         var layout = new TaskbarLayout(bar, TaskbarNative.GetScreen(_taskbar), trayLeft, _buttonsRight);
         var placement = WidgetPlacement.Calculate(layout, width, (int)Math.Round(Gap * scale));
@@ -112,6 +128,7 @@ public sealed class TaskbarWidget : IDisposable
         switch (placement.Status)
         {
             case PlacementStatus.Placed:
+                UpdateTextColor(new PixelRect(placement.Left, placement.Top, placement.Left + width, placement.Top + bar.Height));
                 Show(placement);
                 break;
             case PlacementStatus.NotEnoughRoom:
@@ -150,6 +167,25 @@ public sealed class TaskbarWidget : IDisposable
         if (_window.IsVisible)
         {
             _window.Hide();
+        }
+    }
+
+    /// <summary>
+    /// Không dựa vào theme sáng/tối: taskbar trong suốt để lộ hình nền, nên phải nhìn màu thật phía sau chữ.
+    /// </summary>
+    private void UpdateTextColor(PixelRect area)
+    {
+        if (DateTime.UtcNow - _colorReadAt < ColorInterval)
+        {
+            return;
+        }
+
+        _colorReadAt = DateTime.UtcNow;
+        var useDarkText = TextContrast.ShouldUseDarkText(ScreenSampler.Capture(area), _useDarkText);
+        if (_useDarkText != useDarkText)
+        {
+            _useDarkText = useDarkText;
+            _window.SetTextColor(useDarkText);
         }
     }
 
@@ -196,7 +232,4 @@ public sealed class TaskbarWidget : IDisposable
             _isReadingButtons = false;
         }
     }
-
-    private static bool IsLightTaskbar() => Registry.GetValue(
-        @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) is 1;
 }

@@ -13,13 +13,14 @@ public partial class PanelWindow : Window
     private const int CornerPreferenceAttribute = 33; // DWMWA_WINDOW_CORNER_PREFERENCE
     private const int RoundCorners = 2;
 
+    private readonly MonitorViewModel _monitor;
     private readonly Action _showSettings;
     private long _hiddenAt;
 
     public PanelWindow(MonitorViewModel monitor, Action showSettings)
     {
         InitializeComponent();
-        DataContext = monitor;
+        DataContext = _monitor = monitor;
         _showSettings = showSettings;
         Deactivated += (_, _) => HidePanel();
         SizeChanged += (_, _) => MoveNearTray();
@@ -42,6 +43,7 @@ public partial class PanelWindow : Window
 
     public void ShowNearTray()
     {
+        _monitor.RefreshIfStale();
         MoveNearTray();
         Show();
         MoveNearTray();

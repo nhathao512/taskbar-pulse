@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Threading;
 using TaskbarMonitor.Core.Battery;
 using TaskbarMonitor.Core.Bluetooth;
 using TaskbarMonitor.Core.Hid;
@@ -11,6 +12,8 @@ namespace TaskbarMonitor.App;
 public sealed class MonitorViewModel : ObservableObject, IDisposable
 {
     private static readonly TimeSpan BatteryInterval = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan StaleAge = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DeviceSettleTime = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan StatsInterval = TimeSpan.FromSeconds(2);
 
     private readonly BatteryService _batteryService = new(
@@ -21,14 +24,21 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
         new CompxBatteryProvider(),
         new LogitechBatteryProvider(),
         new RazerBatteryProvider(),
+        new MouseBatteryProvider(),
         new AulaBatteryProvider(),
     ]);
     private readonly SystemStatsReader _statsReader = new();
     private readonly LowBatteryDetector _lowBatteryDetector = new();
+    private readonly DispatcherTimer _alertTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private readonly JsonFileStore<AppSettings> _settingsStore;
     private readonly JsonFileStore<KnownDevice[]> _historyStore;
     private readonly DeviceHistory _history;
     private readonly CancellationTokenSource _stop = new();
+
+    private readonly SemaphoreSlim _batteryLock = new(1, 1);
+    private IReadOnlySet<UsbId> _hidIds = new HashSet<UsbId>();
+    private bool _isCheckingDevices;
+    private DateTime _batteriesReadAt;
 
     private IReadOnlyList<BatteryReading> _readings = [];
     private IReadOnlyList<DeviceRow> _devices = [];
@@ -42,6 +52,7 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
 
     public MonitorViewModel(string dataFolder)
     {
+        _alertTimer.Tick += (_, _) => RaiseLowBatteryAlerts();
         _settingsStore = new JsonFileStore<AppSettings>(Path.Combine(dataFolder, "settings.json"));
         _historyStore = new JsonFileStore<KnownDevice[]>(Path.Combine(dataFolder, "devices.json"));
         _settings = _settingsStore.Load() ?? new AppSettings();
@@ -74,8 +85,15 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
             _settings = value;
             _settingsStore.Save(value);
             ShowReadings();
+
+            // Đang kéo thanh ngưỡng thì chờ người dùng dừng tay rồi mới xét, để không báo giữa chừng.
+            _alertTimer.Stop();
+            _alertTimer.Start();
         }
     }
+
+    public string CreateDiagnostics() => HidDiagnostics.Create(
+        typeof(MonitorViewModel).Assembly.GetName().Version?.ToString(3) ?? "?", _readings);
 
     public void Start()
     {
@@ -87,8 +105,41 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>Đọc pin ngay nếu số đang hiện đã cũ, dùng khi người dùng mở bảng.</summary>
+    public async void RefreshIfStale()
+    {
+        if (DateTime.UtcNow - _batteriesReadAt > StaleAge && _batteryLock.CurrentCount > 0)
+        {
+            await RunSafelyAsync(ReadBatteriesAsync);
+        }
+    }
+
+    /// <summary>
+    /// Gọi khi Windows báo danh sách thiết bị thay đổi. Chỉ đọc pin nếu có thiết bị HID vừa cắm hoặc rút,
+    /// vì Windows phát tin này rất nhiều lần và cho mọi loại thiết bị.
+    /// </summary>
+    public async void OnDevicesChanged()
+    {
+        if (_isCheckingDevices)
+        {
+            return;
+        }
+
+        _isCheckingDevices = true;
+        await RunSafelyAsync(async () =>
+        {
+            await Task.Delay(DeviceSettleTime, _stop.Token); // Thiết bị vừa cắm cần chút thời gian mới sẵn sàng.
+            _isCheckingDevices = false; // Tin đến từ lúc này trở đi phải được kiểm tra lại.
+            if (!_hidIds.SetEquals(await Task.Run(HidDeviceEnumerator.GetPresentIds)))
+            {
+                await ReadBatteriesAsync();
+            }
+        });
+    }
+
     public void Dispose()
     {
+        _alertTimer.Stop();
         _stop.Cancel();
         _stop.Dispose();
     }
@@ -101,15 +152,7 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
         {
             do
             {
-                try
-                {
-                    // Sau mỗi await, WPF tự quay lại luồng giao diện, nên cập nhật thuộc tính ở đây là an toàn.
-                    await action();
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    StatusText = $"Lỗi: {ex.Message}"; // Một lần lỗi không làm dừng các lần đọc sau.
-                }
+                await RunSafelyAsync(action);
             }
             while (await timer.WaitForNextTickAsync(token));
         }
@@ -119,21 +162,59 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
         }
     }
 
+    private async Task RunSafelyAsync(Func<Task> action)
+    {
+        try
+        {
+            // Sau mỗi await, WPF tự quay lại luồng giao diện, nên cập nhật thuộc tính ở đây là an toàn.
+            await action();
+        }
+        catch (Exception) when (_stop.IsCancellationRequested)
+        {
+            // App đang thoát.
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Lỗi: {ex.Message}"; // Một lần lỗi không làm dừng các lần đọc sau.
+        }
+    }
+
     private async Task ReadBatteriesAsync()
     {
+        // Hai lần đọc cùng lúc sẽ tranh nhau gói trả lời của dongle, nên phải xếp hàng.
+        await _batteryLock.WaitAsync(_stop.Token);
+        try
+        {
+            await ReadBatteriesCoreAsync();
+        }
+        finally
+        {
+            _batteryLock.Release();
+        }
+    }
+
+    private async Task ReadBatteriesCoreAsync()
+    {
+        _hidIds = await Task.Run(HidDeviceEnumerator.GetPresentIds);
         var snapshot = await _batteryService.ReadAllAsync(_stop.Token);
         _readings = _history.Apply(snapshot.Readings, isComplete: snapshot.Errors.Count == 0, DateTimeOffset.Now);
+        _batteriesReadAt = DateTime.UtcNow;
         ShowReadings();
 
         StatusText = snapshot.Errors.Count == 0
             ? $"Cập nhật lúc {DateTime.Now:HH:mm:ss}" : $"Lỗi: {string.Join("; ", snapshot.Errors)}";
 
+        RaiseLowBatteryAlerts();
+        _historyStore.Save([.. _history.Devices]);
+    }
+
+    private void RaiseLowBatteryAlerts()
+    {
+        _alertTimer.Stop();
         foreach (var reading in _lowBatteryDetector.Check(VisibleReadings(), Settings.LowBatteryThreshold))
         {
             LowBattery?.Invoke(reading);
         }
-
-        _historyStore.Save([.. _history.Devices]);
     }
 
     private void ReadStats()

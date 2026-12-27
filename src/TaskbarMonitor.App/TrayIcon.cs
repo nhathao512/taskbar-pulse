@@ -59,7 +59,7 @@ public sealed partial class TrayIcon : IDisposable
     {
         var current = _monitor.Devices.Where(d => d.IsCurrent).ToList();
 
-        var lines = current.Select(d => $"{d.Name}: {d.PercentText}")
+        var lines = current.Select(d => $"{d.Name}: {d.PercentText}{(d.IsCharging ? " ⚡" : "")}")
             .Prepend($"CPU {_monitor.CpuText} · RAM {_monitor.MemoryPercent:F0}%");
         var tooltip = string.Join("\n", lines);
         _icon.Text = tooltip.Length <= MaxTooltipLength ? tooltip : tooltip[..(MaxTooltipLength - 1)] + "…";

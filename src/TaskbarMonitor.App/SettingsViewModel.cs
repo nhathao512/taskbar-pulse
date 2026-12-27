@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Windows;
 using TaskbarMonitor.App.Taskbar;
 using TaskbarMonitor.Core.Settings;
 
@@ -43,6 +45,24 @@ public sealed class SettingsViewModel(MonitorViewModel monitor, StartupRegistrat
                 monitor.Settings = monitor.Settings with { LowBatteryThreshold = value };
                 OnPropertyChanged();
             }
+        }
+    }
+
+    private string _diagnosticsStatus = "";
+
+    public string DiagnosticsStatus { get => _diagnosticsStatus; private set => Set(ref _diagnosticsStatus, value); }
+
+    public async Task CopyDiagnosticsAsync()
+    {
+        var text = await Task.Run(monitor.CreateDiagnostics);
+        try
+        {
+            Clipboard.SetDataObject(text, copy: true);
+            DiagnosticsStatus = "Đã sao chép. Dán vào nơi bạn muốn gửi.";
+        }
+        catch (COMException)
+        {
+            DiagnosticsStatus = "App khác đang giữ clipboard, hãy bấm lại."; // Clipboard dùng chung cho cả máy.
         }
     }
 

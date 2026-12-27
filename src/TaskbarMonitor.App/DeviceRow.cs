@@ -3,7 +3,7 @@ using TaskbarMonitor.Core.Battery;
 namespace TaskbarMonitor.App;
 
 /// <summary>Một dòng thiết bị đã chuẩn bị sẵn chữ để hiển thị.</summary>
-public sealed record DeviceRow(string Name, string Glyph, string PercentText, double Percent, string Detail, bool IsCurrent, bool IsLow)
+public sealed record DeviceRow(string Name, string Glyph, string PercentText, double Percent, string Detail, bool IsCurrent, bool IsLow, bool IsCharging)
 {
     public bool HasPercent => PercentText != UnknownPercent;
 
@@ -19,7 +19,8 @@ public sealed record DeviceRow(string Name, string Glyph, string PercentText, do
             reading.Percent ?? 0,
             Describe(reading),
             isCurrent,
-            isCurrent && reading.Percent < lowThreshold);
+            isCurrent && reading.Percent < lowThreshold && !reading.IsCharging,
+            isCurrent && reading.IsCharging);
     }
 
     /// <summary>Ký tự biểu tượng trong font Segoe Fluent Icons có sẵn của Windows 11.</summary>
@@ -55,7 +56,7 @@ public sealed record DeviceRow(string Name, string Glyph, string PercentText, do
 
         if (reading.Status == BatteryStatus.Current)
         {
-            return reading.Note is null ? connection : $"{connection} · {reading.Note}";
+            return string.Join(" · ", new[] { connection, reading.IsCharging ? "Đang sạc" : null, reading.Note }.OfType<string>());
         }
 
         var age = reading.ReadAt is { } time ? $"số cũ lúc {time.ToLocalTime():HH:mm dd/MM}" : "số cũ";

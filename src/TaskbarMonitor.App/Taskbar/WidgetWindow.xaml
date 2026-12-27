@@ -38,13 +38,21 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <StackPanel x:Name="Item" MinWidth="38" Margin="2,0" ToolTip="{Binding Name}">
-                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                       FontSize="13" HorizontalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="13" />
+                                <TextBlock x:Name="Bolt" Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           Foreground="#FF16A34A" Visibility="Collapsed"
+                                           FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0" />
+                            </StackPanel>
                             <TextBlock x:Name="Percent" Style="{StaticResource Value}" Text="{Binding PercentText}" />
                         </StackPanel>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsCurrent}" Value="False">
                                 <Setter TargetName="Item" Property="Opacity" Value="0.45" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsCharging}" Value="True">
+                                <Setter TargetName="Bolt" Property="Visibility" Value="Visible" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsLow}" Value="True">
                                 <Setter TargetName="Percent" Property="Foreground" Value="#FFE81123" />

@@ -39,6 +39,9 @@
                             <DockPanel>
                                 <TextBlock x:Name="PercentLabel" DockPanel.Dock="Right" Text="{Binding PercentText}"
                                            FontWeight="SemiBold" Margin="8,0,0,0" />
+                                <TextBlock x:Name="Bolt" DockPanel.Dock="Right" Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           Foreground="#FF16A34A" Visibility="Collapsed"
+                                           VerticalAlignment="Center" Margin="8,0,-4,0" ToolTip="Đang sạc" />
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                             <ProgressBar x:Name="Bar" Value="{Binding Percent, Mode=OneWay}" Margin="0,6,0,4" />
@@ -48,6 +51,9 @@
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsCurrent}" Value="False">
                                 <Setter TargetName="Row" Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsCharging}" Value="True">
+                                <Setter TargetName="Bolt" Property="Visibility" Value="Visible" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsLow}" Value="True">
                                 <Setter TargetName="PercentLabel" Property="Foreground"

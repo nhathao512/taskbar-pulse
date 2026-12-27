@@ -20,16 +20,17 @@ public partial class WidgetWindow : Window
     }
 
     /// <summary>
-    /// Khớp chiều cao và màu chữ với taskbar, rồi chỉnh bề rộng vừa nội dung.
+    /// Khớp chiều cao với taskbar, rồi chỉnh bề rộng vừa nội dung.
     /// Tự đo thay vì dùng SizeToContent, vì cửa sổ chưa hiện lần nào thì SizeToContent chưa có tác dụng.
     /// </summary>
-    public void Prepare(double height, bool isLightTaskbar)
+    public void Prepare(double height)
     {
         Height = height;
-        Foreground = isLightTaskbar ? Brushes.Black : Brushes.White;
         Surface.Measure(new Size(double.PositiveInfinity, height));
         Width = Math.Ceiling(Surface.DesiredSize.Width);
     }
+
+    public void SetTextColor(bool isDark) => Foreground = isDark ? Brushes.Black : Brushes.White;
 
     protected override void OnMouseEnter(MouseEventArgs e) => Surface.Background = Hover;
 
