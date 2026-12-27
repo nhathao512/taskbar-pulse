@@ -18,7 +18,9 @@ public sealed class MonitorViewModel : ObservableObject, IDisposable
         new GattBatteryProvider(),
         new AirPodsBatteryProvider(),
         new WindowsStoredBatteryProvider(),
-        new AtkBatteryProvider(),
+        new CompxBatteryProvider(),
+        new LogitechBatteryProvider(),
+        new RazerBatteryProvider(),
         new AulaBatteryProvider(),
     ]);
     private readonly SystemStatsReader _statsReader = new();

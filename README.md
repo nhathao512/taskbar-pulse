@@ -20,9 +20,12 @@ App nhỏ cho Windows 11, hiện CPU, RAM và pin của chuột, bàn phím, tai
 | Thiết bị Bluetooth LE | Cần có Battery Service chuẩn. Chưa thử trên thiết bị thật |
 | AirPods | Thử nghiệm, sai số 10%, chưa xác nhận trên thiết bị thật. Mở nắp hộp ở gần máy |
 | Chuột ATK VXE R1 SE+ | Qua dongle 2.4GHz `373B:133F` |
+| Chuột ATK, VXE, VGN, LAMZU khác | Qua dongle 2.4GHz có trong danh sách. **Chưa thử trên thiết bị thật** |
+| Chuột, bàn phím Logitech | Qua đầu thu Lightspeed, Unifying, Bolt. **Chưa thử trên thiết bị thật** |
+| Chuột Razer | Qua dongle 2.4GHz, khoảng 35 mã từ Atheris tới Viper V4 Pro. **Chưa thử trên thiết bị thật** |
 | Bàn phím AULA F75 | Qua dongle 2.4GHz `3554:FA09`. Khi cắm dây thì không đọc được % pin |
 
-Chuột và bàn phím 2.4GHz khác chưa được hỗ trợ, vì mỗi hãng dùng một cách báo pin riêng.
+Các hãng khác chưa được hỗ trợ, vì mỗi hãng dùng một cách báo pin riêng. Một số chuột Logitech đời cũ chỉ báo điện áp, app sẽ ghi rõ % là ước tính.
 
 ## Cài đặt
 
@@ -71,4 +74,4 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 
 ## Tham khảo
 
-Giao thức pin được viết lại từ mô tả của các dự án: [atk-control](https://github.com/NasirA1991/atk-control), [atkctl](https://github.com/cobanov/atkctl), [AulaBattery](https://github.com/sherrys8/AulaBattery), [omarchy-aula-f75-battery](https://github.com/azapc/omarchy-aula-f75-battery), [OpenAula-F75](https://github.com/fried0onion/OpenAula-F75), [furiousMAC/continuity](https://github.com/furiousMAC/continuity).
+Giao thức pin được viết lại từ mô tả của các dự án: [atk-control](https://github.com/NasirA1991/atk-control), [atkctl](https://github.com/cobanov/atkctl), [AulaBattery](https://github.com/sherrys8/AulaBattery), [omarchy-aula-f75-battery](https://github.com/azapc/omarchy-aula-f75-battery), [OpenAula-F75](https://github.com/fried0onion/OpenAula-F75), [lamzu-battery](https://github.com/lavandiI/lamzu-battery), [Solaar](https://github.com/pwr-Solaar/Solaar), [openrazer](https://github.com/openrazer/openrazer), [AreYouLowBattery](https://github.com/ryan-mant/AreYouLowBattery), [furiousMAC/continuity](https://github.com/furiousMAC/continuity).

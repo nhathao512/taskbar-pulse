@@ -29,7 +29,7 @@ App desktop Windows 11 cho chủ dự án và vài người bạn dùng, không 
 1. Console thử nghiệm: thiết bị Bluetooth có báo pin (tên, %, trạng thái kết nối) qua GATT Battery Service và thuộc tính pin Windows lưu; CPU/RAM mỗi giây; danh sách HID kèm VID/PID.
 2. App khay hệ thống: icon mở bảng nhỏ (pin, CPU, RAM); thông báo khi pin dưới 20%, không lặp liên tục; cài đặt tự chạy cùng Windows, ngưỡng cảnh báo, thiết bị muốn hiện, lưu JSON trong %AppData%; chỉ chạy một phiên bản.
 3. Taskbar: cửa sổ nhỏ trong suốt bên trái khay hệ thống (Windows 11 không còn DeskBand). Xử lý DPI, theme sáng/tối, Explorer khởi động lại, app toàn màn hình, taskbar tự ẩn. Không đủ chỗ hoặc không nhận ra bố cục thì quay về icon khay.
-4. Chuột/tai nghe 2.4GHz: chỉ cho đúng thiết bị người dùng có, dựa trên VID/PID ở giai đoạn 1.
+4. Chuột/tai nghe 2.4GHz: ban đầu chỉ cho thiết bị người dùng có; từ 2026-12-27 người dùng yêu cầu mở rộng sang các hãng chuột khác. Chưa có thiết bị thật để thử thì phải ghi rõ.
 5. Đóng gói: .exe self-contained win-x64, kèm README ngắn cách cài và gỡ.
 
 ## Thiết bị cần hiển thị
@@ -39,13 +39,16 @@ Hiện đủ mọi thiết bị dưới đây, người dùng chọn ẩn/hiện
 |---|---|---|
 | Baseus Bowie E19 | Bluetooth Classic | Thuộc tính pin Windows lưu |
 | AirPods | Bluetooth | Gói quảng bá BLE (sai số 10%) |
-| ATK VXE R1 SE+ | Dongle 2.4GHz, `373B:133F` | `AtkBatteryProvider`, đã đọc được trên máy người dùng |
+| ATK VXE R1 SE+ | Dongle 2.4GHz, `373B:133F` | `CompxBatteryProvider`, đã đọc được trên máy người dùng |
 | AULA F75 | Dongle 2.4GHz `3554:FA09`, hoặc có dây `258A:010C` | `AulaBatteryProvider`: chỉ đọc được qua dongle; có dây thì ghi rõ không đọc được |
 
 ### Ghi chú giao thức pin
 - ATK `373B:133F`: usage page `0xFF05`, report ID 8, 64 byte. Lệnh đọc pin là `0x07`, target 1. Nguồn (MIT): NasirA1991/atk-control và cobanov/atkctl, file docs/PROTOCOL.md.
 - CẢNH BÁO: ở giao thức ATK cũ (usage page `0xFF02`), `0x07` là lệnh GHI EEPROM. Phải kiểm tra đúng VID/PID và usage page `0xFF05` trước khi gửi.
 - AULA F75 `3554:FA09`: usage page `0xFF02`, report `0x13`, 20 byte. Lệnh đọc pin là `0x4A`; `0x0A` là lệnh GHI, không được gửi. Nguồn: sherrys8/AulaBattery, azapc/omarchy-aula-f75-battery, fried0onion/OpenAula-F75. Không gửi lệnh nào tới cổng có dây `258A:010C`.
+- Các hãng thêm sau, CHƯA thử trên thiết bị thật: CompX đời cũ (`0xFF02`, 17 byte, lệnh `0x04`), Logitech HID++ 2.0 (`LogitechBatteryReader`), Razer (feature report 91 byte, lệnh `0x07/0x80`). Chỉ hỏi thiết bị có trong danh sách mã của từng provider.
+- openrazer và Solaar dùng GPL: chỉ tham khảo mô tả giao thức, không chép code.
+- SteelSeries chưa làm vì tài liệu không xác nhận cách nhận biết gói trả lời.
 
 ## Lệnh
 - Build: `dotnet build -c Release`

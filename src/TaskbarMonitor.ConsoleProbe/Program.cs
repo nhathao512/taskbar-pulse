@@ -30,7 +30,9 @@ var batteryService = new BatteryService(
     new GattBatteryProvider(),
     new AirPodsBatteryProvider(),
     new WindowsStoredBatteryProvider(),
-    new AtkBatteryProvider(),
+    new CompxBatteryProvider(),
+    new LogitechBatteryProvider(),
+    new RazerBatteryProvider(),
     new AulaBatteryProvider(),
 ]);
 

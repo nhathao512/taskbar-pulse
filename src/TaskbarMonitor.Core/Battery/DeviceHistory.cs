@@ -44,7 +44,8 @@ public sealed class DeviceHistory(IEnumerable<KnownDevice> savedDevices)
                 return reading with { ReadAt = readAt };
 
             default:
-                var device = new KnownDevice(reading.DeviceKey, reading.Name, saved?.Percent, saved?.ReadAt);
+                // Thiết bị ngủ thì không hỏi được tên, nên giữ tên đã biết.
+                var device = new KnownDevice(reading.DeviceKey, saved?.Name ?? reading.Name, saved?.Percent, saved?.ReadAt);
                 _devices[reading.DeviceKey] = device;
                 return FromHistory(device, reading.IsConnected, reading.Note ?? "Không đọc được pin");
         }

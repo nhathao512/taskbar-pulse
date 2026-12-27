@@ -9,4 +9,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Cho project test dùng các class internal. -->
+    <InternalsVisibleTo Include="TaskbarMonitor.Core.Tests" />
+  </ItemGroup>
+
 </Project>

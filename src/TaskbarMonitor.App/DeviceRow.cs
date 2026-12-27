@@ -27,13 +27,14 @@ public sealed record DeviceRow(string Name, string Glyph, string PercentText, do
     {
         const string mouse = "\uE962", keyboard = "\uE92E", headphones = "\uE7F6";
 
-        // Không có nguồn nào báo loại thiết bị, nên đoán theo tên. Bluetooth còn lại đa số là tai nghe.
-        if (Contains("mouse") || Contains("VXE"))
+        // Không có nguồn nào báo loại thiết bị, nên đoán theo tên.
+        if (Contains("keyboard") || Contains("AULA"))
         {
-            return mouse;
+            return keyboard;
         }
 
-        return Contains("keyboard") || Contains("AULA") ? keyboard : headphones;
+        // Dongle 2.4GHz còn lại đều là chuột; Bluetooth còn lại đa số là tai nghe.
+        return Contains("mouse") || reading.DeviceKey.StartsWith("hid:", StringComparison.Ordinal) ? mouse : headphones;
 
         bool Contains(string text) => reading.Name.Contains(text, StringComparison.OrdinalIgnoreCase);
     }

@@ -24,8 +24,14 @@ public static class HidDeviceEnumerator
 
     /// <summary>Đường dẫn các kênh HID của một thiết bị. Một thiết bị thường có nhiều kênh.</summary>
     internal static IReadOnlyList<string> GetInterfacePaths(UsbId id) =>
+        GetInterfaces().Where(i => i.Id == id).Select(i => i.Path).ToList();
+
+    /// <summary>Mọi kênh HID đang có, kèm mã thiết bị.</summary>
+    internal static IReadOnlyList<(UsbId Id, string Path)> GetInterfaces() =>
         DeviceNodes.GetPresentInterfaces(HidInterfaceClass)
-            .Where(path => UsbId.Parse(DeviceNodes.GetInterfaceString(path, DevicePropertyKey.InstanceId)) == id)
+            .Select(path => (Id: UsbId.Parse(DeviceNodes.GetInterfaceString(path, DevicePropertyKey.InstanceId)), Path: path))
+            .Where(i => i.Id is not null)
+            .Select(i => (i.Id!.Value, i.Path))
             .ToList();
 
     private static (UsbId Id, string? BusName, string Kind)? ReadInterface(string path)
