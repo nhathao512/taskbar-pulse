@@ -55,7 +55,8 @@ public sealed class SettingsTests : IDisposable
     [Theory]
     [InlineData(-10, 5)]
     [InlineData(20, 20)]
-    [InlineData(999, 50)]
+    [InlineData(70, 70)]
+    [InlineData(999, 95)]
     public void Threshold_IsClamped(int value, int expected) =>
         Assert.Equal(expected, new AppSettings { LowBatteryThreshold = value }.LowBatteryThreshold);
 

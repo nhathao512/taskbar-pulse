@@ -3,7 +3,7 @@ namespace TaskbarMonitor.Core.Settings;
 public sealed record AppSettings
 {
     public const int MinThreshold = 5;
-    public const int MaxThreshold = 50;
+    public const int MaxThreshold = 95;
 
     private readonly int _lowBatteryThreshold = 20;
 
