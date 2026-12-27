@@ -1,0 +1,35 @@
+name: Báo kết quả thử thiết bị
+description: App đọc đúng, đọc sai hoặc không đọc được pin của thiết bị
+title: "[Thiết bị] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Tên thiết bị và cách kết nối
+      placeholder: Razer Viper V3 Pro, dongle 2.4GHz
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Kết quả
+      options:
+        - Đọc đúng
+        - Đọc sai số
+        - Hiện thiết bị nhưng không đọc được pin
+        - Không thấy thiết bị
+    validations:
+      required: true
+  - type: input
+    id: numbers
+    attributes:
+      label: Số pin app hiện và số pin trong phần mềm của hãng
+      placeholder: App 80%, Razer Synapse 82%
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Thông tin chẩn đoán
+      description: "Trong app: Cài đặt > Sao chép thông tin chẩn đoán, rồi dán vào đây. Trang này công khai, hãy xem lại trước khi gửi."
+      render: text
+    validations:
+      required: true

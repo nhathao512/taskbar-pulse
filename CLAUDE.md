@@ -39,16 +39,23 @@ Hiện đủ mọi thiết bị dưới đây, người dùng chọn ẩn/hiện
 |---|---|---|
 | Baseus Bowie E19 | Bluetooth Classic | Thuộc tính pin Windows lưu |
 | AirPods | Bluetooth | Gói quảng bá BLE (sai số 10%) |
-| ATK VXE R1 SE+ | Dongle 2.4GHz, `373B:133F` | `CompxBatteryProvider`, đã đọc được trên máy người dùng |
+| ATK VXE R1 SE+ | Dongle 2.4GHz `373B:133F`, hoặc có dây `373B:12DC` | `CompxBatteryProvider`, đã đọc được trên máy người dùng |
 | AULA F75 | Dongle 2.4GHz `3554:FA09`, hoặc có dây `258A:010C` | `AulaBatteryProvider`: chỉ đọc được qua dongle; có dây thì ghi rõ không đọc được |
 
 ### Ghi chú giao thức pin
 - ATK `373B:133F`: usage page `0xFF05`, report ID 8, 64 byte. Lệnh đọc pin là `0x07`, target 1. Nguồn (MIT): NasirA1991/atk-control và cobanov/atkctl, file docs/PROTOCOL.md.
 - CẢNH BÁO: ở giao thức ATK cũ (usage page `0xFF02`), `0x07` là lệnh GHI EEPROM. Phải kiểm tra đúng VID/PID và usage page `0xFF05` trước khi gửi.
+- ATK trạng thái sạc: lệnh đọc `0x0F` (1 = đang sạc). Cắm dây vào máy tính thì chuột hiện thành `373B:12DC` và target là 0 thay vì 1. Cả hai đường đã chạy trên máy người dùng.
 - AULA F75 `3554:FA09`: usage page `0xFF02`, report `0x13`, 20 byte. Lệnh đọc pin là `0x4A`; `0x0A` là lệnh GHI, không được gửi. Nguồn: sherrys8/AulaBattery, azapc/omarchy-aula-f75-battery, fried0onion/OpenAula-F75. Không gửi lệnh nào tới cổng có dây `258A:010C`.
 - Các hãng thêm sau, CHƯA thử trên thiết bị thật: CompX đời cũ (`0xFF02`, 17 byte, lệnh `0x04`), Logitech HID++ 2.0 (`LogitechBatteryReader`), Razer (feature report 91 byte, lệnh `0x07/0x80`). Chỉ hỏi thiết bị có trong danh sách mã của từng provider.
 - openrazer và Solaar dùng GPL: chỉ tham khảo mô tả giao thức, không chép code.
-- SteelSeries chưa làm vì tài liệu không xác nhận cách nhận biết gói trả lời.
+- Các hãng còn lại nằm chung trong `MouseBatteryProvider`: `MouseCatalog` là danh sách mã dongle, `MouseProtocols` là lệnh và cách giải mã. Tất cả CHƯA thử trên thiết bị thật. Thêm hãng thì thêm vào hai file đó, kèm test; lệnh mới phải có ít nhất hai dự án độc lập xác nhận và phải thêm vào danh sách trong test `EveryRequest_IsInTheReviewedList`.
+- Attack Shark X và Rapoo: chuột tự phát mức pin, app chỉ nghe, không gửi lệnh.
+- Chưa làm: ROG Omni, Keychron, Endgame Gear, Finalmouse, ZOWIE, và mọi chuột khi cắm dây (trừ ATK VXE R1 SE+).
+
+## Ghi chú khác
+- Màu chữ widget chọn theo màu thật phía sau (`TextContrast`), không theo theme, vì taskbar có thể trong suốt.
+- Thông tin chẩn đoán (`HidDiagnostics`) để người dùng dán lên issue công khai: không được chứa tên hay địa chỉ thiết bị Bluetooth, đường dẫn, số serial.
 
 ## Lệnh
 - Build: `dotnet build -c Release`
